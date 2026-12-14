@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack Rush - Neon Tower Stacking Game</title>
+<meta name="description" content="Stack Rush: tap to stack neon blocks. Miss the timing and you lose. Reach 30 and 50 to unlock trophies.">
+<!-- Replace ca-pub-XXXXXXXXXXXXXXXX with your AdSense publisher ID after approval -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<style>
+  :root{--bg:#07081a;--card:#12163a;--accent:#00f5d4;--pink:#ff2e93;--gold:#ffd166;--text:#f2f4ff;--muted:#8b93c7}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#1b1f5a 0%,var(--bg) 60%);color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+  .layout{display:grid;grid-template-columns:1fr minmax(0,520px) 1fr;gap:16px;max-width:1100px;margin:0 auto;padding:10px}
+  .rail{display:none;position:sticky;top:10px;align-self:start;justify-self:center;width:160px;min-height:600px}
+  @media(min-width:1000px){.rail{display:block}}
+  main{grid-column:2;display:flex;flex-direction:column;align-items:center}
+  @media(max-width:999px){.layout{grid-template-columns:1fr}main{grid-column:1}}
+  header{text-align:center;padding:6px 0}
+  h1{margin:0;font-size:2.1rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+     background:linear-gradient(90deg,var(--accent),var(--pink),var(--gold),var(--accent));background-size:300% 100%;
+     -webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite;
+     filter:drop-shadow(0 0 12px rgba(0,245,212,.45))}
+  @keyframes flow{to{background-position:300% 0}}
+  .stats{display:flex;gap:10px;justify-content:center;margin-top:8px}
+  .pill{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:.82rem;color:var(--muted);backdrop-filter:blur(6px)}
+  .pill b{color:var(--text);font-size:1rem}
+  .trophies{margin-top:8px;font-size:.85rem;color:var(--muted);min-height:22px}
+  .trophies span{margin:0 4px;opacity:.25;filter:grayscale(1);transition:.4s}
+  .trophies span.on{opacity:1;filter:none;text-shadow:0 0 12px var(--gold)}
+  .ad{width:100%;margin:8px 0;min-height:90px;text-align:center;overflow:hidden}
+  #wrap{position:relative;width:360px;max-width:96vw;border-radius:18px;box-shadow:0 0 0 2px rgba(0,245,212,.25),0 0 40px rgba(255,46,147,.25),0 20px 60px rgba(0,0,0,.6)}
+  #wrap.shake{animation:shake .25s}
+  @keyframes shake{25%{transform:translate(-5px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,-2px)}}
+  canvas{width:100%;display:block;border-radius:18px;touch-action:manipulation;cursor:pointer}
+  #timer{position:absolute;left:12px;right:12px;top:10px;height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+  #timerFill{height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),var(--gold),var(--pink));transform-origin:left}
+  #big{position:absolute;left:0;right:0;top:18px;text-align:center;font-size:4rem;font-weight:900;pointer-events:none;text-shadow:0 0 25px rgba(0,245,212,.8);opacity:.9}
+  #toast{position:absolute;left:0;right:0;top:34%;text-align:center;font-weight:900;font-size:2rem;pointer-events:none;opacity:0}
+  #toast.show{animation:pop 1.4s ease-out}
+  @keyframes pop{0%{opacity:0;transform:scale(.3) rotate(-6deg)}15%{opacity:1;transform:scale(1.25) rotate(2deg)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,8,26,.82);border-radius:18px;text-align:center;padding:20px;backdrop-filter:blur(4px);animation:fadein .4s}
+  @keyframes fadein{from{opacity:0}}
+  #overlay h2{margin:0 0 6px;font-size:2rem;color:var(--accent);text-shadow:0 0 18px rgba(0,245,212,.7)}
+  #overlay p{margin:4px 0 18px;color:var(--muted);line-height:1.5}
+  button{background:linear-gradient(135deg,var(--accent),#00b8d9);color:#041016;border:0;border-radius:12px;padding:13px 34px;font-size:1.1rem;font-weight:900;cursor:pointer;box-shadow:0 0 22px rgba(0,245,212,.55);animation:pulse 1.6s infinite}
+  button:active{transform:scale(.96)}
+  @keyframes pulse{50%{box-shadow:0 0 38px rgba(0,245,212,.9)}}
+  footer{margin:18px 0 26px;text-align:center;color:var(--muted);font-size:.85rem}
+  footer b{color:var(--text)}
+  footer a{color:var(--text);font-size:.85rem;text-decoration:underline;cursor:pointer;margin:0 6px}
+  .prizes{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .prize{background:linear-gradient(135deg,rgba(255,209,102,.18),rgba(255,46,147,.18));border:1px solid rgba(255,209,102,.5);border-radius:12px;padding:6px 12px;font-size:.85rem;font-weight:800;color:var(--gold);box-shadow:0 0 14px rgba(255,209,102,.25);animation:glow 2.2s infinite}
+  @keyframes glow{50%{box-shadow:0 0 26px rgba(255,209,102,.6)}}
+  .modal{position:fixed;inset:0;background:rgba(3,4,14,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .box{background:var(--card);border:1px solid rgba(255,255,255,.15);border-radius:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:22px;line-height:1.55}
+  .box h3{margin:0 0 8px;color:var(--gold);font-size:1.4rem}
+  .box h4{margin:14px 0 4px;color:var(--accent)}
+  .box input{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0b0e2a;color:var(--text);margin:6px 0;font-size:1rem}
+  .box .code{font-family:monospace;font-size:1.2rem;background:#0b0e2a;border:1px dashed var(--gold);border-radius:10px;padding:10px;text-align:center;margin:10px 0;color:var(--gold)}
+  .box .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .box button{animation:none;padding:10px 20px;font-size:1rem}
+  .box .ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.3);box-shadow:none}
+  /* visible ad frames (the real ad draws over the label once AdSense is approved) */
+  .ad,.rail{position:relative;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.18);border-radius:10px}
+  .ad::before,.rail::before{content:"Advertisement";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.7rem;letter-spacing:2px;text-transform:uppercase}
+  .ad ins,.rail ins{position:relative;z-index:1}
+  /* mobile */
+  body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+  input{-webkit-user-select:text;user-select:text;font-size:16px}
+  #wrap{width:min(520px,96vw,calc((100dvh - 190px)*.6429))}
+  .mute{position:fixed;top:10px;right:10px;z-index:20;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:var(--text);border-radius:50%;width:44px;height:44px;padding:0;font-size:1.2rem;box-shadow:none;animation:none}
+  @media(max-width:480px){h1{font-size:1.6rem}.pill{padding:4px 9px;font-size:.75rem}.prize{font-size:.75rem;padding:5px 9px}#big{font-size:3rem;top:16px}#toast{font-size:1.5rem}.box{padding:16px}.layout{padding:6px}header{padding:2px 0}}
+</style>
+</head>
+<body>
+<button class="mute" id="muteBtn" aria-label="Toggle sound">🔊</button>
+<div class="layout">
+
+  <aside class="rail">
+    <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="3333333333"></ins>
+  </aside>
+
+  <main>
+    <header>
+      <h1>Stack Rush</h1>
+      <div class="stats">
+        <div class="pill">Score <b id="score">0</b></div>
+        <div class="pill">Best <b id="best">0</b></div>
+        <div class="pill">Streak <b id="streak">0</b> 🔥</div>
+      </div>
+      <div class="trophies">
+        <span id="t30">🏆 30 Gold Tower</span><span id="t50">👑 50 Legend</span>
+      </div>
+      <div class="prizes" id="prizes"></div>
+    </header>
+
+    <div class="ad">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="1111111111" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    </div>
+
+    <div id="wrap">
+      <canvas id="c" width="720" height="1120"></canvas>
+      <div id="timer"><div id="timerFill"></div></div>
+      <div id="big">0</div>
+      <div id="toast"></div>
+      <div id="overlay">
+        <h2 id="ovTitle">Stack Rush</h2>
+        <p id="ovMsg">Tap or press Space to drop each block.<br>Wait too long and the block escapes: game over!<br>Reach <b>30</b> and <b>50</b> to unlock trophies.</p>
+        <button id="startBtn">PLAY</button>
+      </div>
+    </div>
+
+    <div class="ad">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="2222222222" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    </div>
+
+
+    <footer>
+      Developed by <b>Ali Alfaih | WebNest</b><br>
+      <a href="privacy.html" id="privLink">Privacy Policy</a> · <a href="#" id="rulesLink">Prize Rules</a>
+    </footer>
+  </main>
+
+  <aside class="rail">
+    <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="5555555555"></ins>
+  </aside>
+</div>
+
+<!-- Claim modal -->
+<div class="modal" id="claimModal"><div class="box">
+  <h3 id="claimTitle">You won!</h3>
+  <p id="claimText"></p>
+  <input id="claimName" placeholder="Your name" maxlength="40">
+  <input id="claimContact" placeholder="Your WhatsApp / Instagram" maxlength="60">
+  <div class="code" id="claimCode"></div>
+  <div class="row">
+    <button id="claimSend">Send claim to organizer</button>
+    <button class="ghost" id="claimClose">Close</button>
+  </div>
+</div></div>
+
+<!-- Privacy Policy modal (always works, no separate page needed) -->
+<div class="modal" id="privModal"><div class="box">
+  <h3>Privacy Policy</h3>
+  <p>Stack Rush stores your best score, trophies and daily streak locally in your browser (localStorage). This data stays on your device.</p>
+  <h4>Prize claims</h4>
+  <p>If you win a prize you may choose to enter your name and a contact (WhatsApp/Instagram). This is only used to send your claim to the organizer, WebNest, and to arrange payment. We do not sell it.</p>
+  <h4>Advertising</h4>
+  <p>This site uses Google AdSense. Google and its partners may use cookies to show ads based on your visits to this and other sites. You can opt out of personalized ads at <a href="https://www.google.com/settings/ads" style="color:var(--accent)">google.com/settings/ads</a>.</p>
+  <h4>Contact</h4>
+  <p>Ali Alfaih | WebNest</p>
+  <div class="row"><button id="privClose">Close</button></div>
+</div></div>
+
+<!-- Prize rules modal -->
+<div class="modal" id="rulesModal"><div class="box">
+  <h3>🎮 How to Play</h3>
+  <p>• Tap the screen (or press Space) to drop the moving block onto the tower.<br>
+     • Any part that hangs over gets cut off, so the tower gets narrower.<br>
+     • Drop it perfectly to keep your width, and chain perfects to grow it back.<br>
+     • Miss the tower completely, or wait too long (the block bounces off the edge 3 times), and you lose.<br>
+     • The longer you survive, the faster it gets!<br>
+     • 🔥 After score 20 it's HARD MODE: much faster, the speed wobbles, you only get 2 edge-bounces, perfect drops are stricter and no longer widen your tower.</p>
+  <h4>🏆 Prizes</h4>
+  <div id="rulesPrizes"></div>
+  <p>Reach the target score in a single game to qualify. Each prize can be claimed once per person. Claims are checked by the organizer (Ali Alfaih | WebNest), who may ask you to replay or show a screen recording before paying. Cheating or editing the game voids the prize. The organizer's decision is final.</p>
+  <div class="row"><button id="rulesClose">Got it, let's play!</button></div>
+</div></div>
+
+<script>
+/* ===== CONFIG: edit these ===== */
+const PRIZES = [{score:30, amount:250}, {score:50, amount:500}];
+const OWNER_WA = '961XXXXXXXX';   // your WhatsApp number, country code first, no + or spaces
+var won = null;
+/* ================================= */
+document.querySelectorAll('ins.adsbygoogle').forEach(()=>{ try{ (adsbygoogle = window.adsbygoogle || []).push({}); }catch(e){} });
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 360, H = 560, BH = 26, START_W = 160, BASE = H - 80;
+const maxB = () => score>20 ? 2 : 3; // fewer edge-bounces allowed after 20
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
+};
+
+let blocks, cur, dir, speed, score, running, perfects, camY, bounces, shake, debris, sparks, rings, floaters, hit30, hit50, t = 0;
+let best = store.get('sr_best',0);
+$('best').textContent = best;
+if (best >= 30) $('t30').classList.add('on');
+if (best >= 50) $('t50').classList.add('on');
+
+// background stars
+const stars = Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*0.8+0.2}));
+
+// tiny sound effects via WebAudio
+let AC; function getAC(){ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; }
+let muted = store.get('sr_mute',false);
+function beep(f,d=.08,type='sine',v=.08){
+  if(muted) return;
+  try{ getAC();
+    const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=f;
+    g.gain.value=v; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }catch(e){}
+}
+
+/* ===== input lock: no playing while a menu is showing ===== */
+let overlayReady = true;
+const modalOpen = () => !!document.querySelector('.modal.show');
+
+/* ===== hype music (generated live: kick, clap, hats, bass, arp; layers build with score) ===== */
+const Music=(()=>{
+  let master,timer,step=0,next=0,on=false,noise;
+  const BPM=140, S=60/BPM/4, roots=[55,43.65,65.41,49], ivs=[[0,3,7,12],[0,4,7,12],[0,4,7,12],[0,4,7,12]];
+  function mkNoise(){ const a=getAC(),b=a.createBuffer(1,a.sampleRate,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1; return b; }
+  function tone(f,t,d,type,v,slide){ const a=AC,o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+.02); }
+  function hit(t,d,v,hp){ const a=AC,s=a.createBufferSource(); s.buffer=noise; const f=a.createBiquadFilter(); f.type='highpass'; f.frequency.value=hp; const g=a.createGain(); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+d+.02); }
+  function play(i,t){
+    const lvl=Math.min(score||0,40), bar=Math.floor(i/16)%4, s=i%16, r=roots[bar];
+    if(s%4===0) tone(150,t,.18,'sine',.55,45);                     // kick
+    if(s===4||s===12) hit(t,.15,.25,1500);                          // clap
+    if(s%2===1) hit(t,.05,.12,7000); else if(lvl>=10) hit(t,.03,.06,9000); // hats
+    if(s%2===0) tone(s%4===2?r*4:r*2,t,S*1.8,'sawtooth',.14);       // bass
+    if(lvl>=3) tone(r*8*Math.pow(2,ivs[bar][s%4]/12),t,S*.9,'square',.035+Math.min(lvl,25)*.0008); // arp builds up
+    if(lvl>=20 && s%8===0) tone(r*16,t,S*3,'triangle',.05);         // shimmer lead at high scores
+  }
+  function sched(){ while(next<AC.currentTime+.12){ play(step,next); next+=S; step++; } }
+  return {
+    start(){ if(muted||on) return; getAC(); if(!master){ master=AC.createGain(); master.gain.value=.35; master.connect(AC.destination); noise=mkNoise(); } step=0; next=AC.currentTime+.05; on=true; timer=setInterval(sched,25); },
+    stop(){ on=false; clearInterval(timer); }
+  };
+})();
+$('muteBtn').textContent = muted ? '🔇' : '🔊';
+$('muteBtn').onclick = ()=>{ muted=!muted; store.set('sr_mute',muted); $('muteBtn').textContent=muted?'🔇':'🔊'; if(muted) Music.stop(); else if(running) Music.start(); $('muteBtn').blur(); };
+
+function updateStreak(){
+  const today = new Date().toDateString(), last = store.get('sr_last',null);
+  let s = store.get('sr_streak',0);
+  if (last !== today){
+    const y = new Date(Date.now()-864e5).toDateString();
+    s = (last === y) ? s+1 : 1;
+    store.set('sr_last',today); store.set('sr_streak',s);
+  }
+  $('streak').textContent = s;
+}
+const hue = i => (i*11 + 170) % 360;
+const yOf = i => BASE - (i+1)*BH;
+
+function reset(){
+  blocks=[{x:(W-START_W)/2,w:START_W}];
+  score=0; perfects=0; speed=2.4; camY=0; shake=0; bounces=0;
+  debris=[]; sparks=[]; rings=[]; floaters=[]; hit30=hit50=false; won=null;
+  spawn(); setBig(0); $('score').textContent=0;
+}
+function spawn(){
+  const prev = blocks[blocks.length-1];
+  dir = (blocks.length%2) ? 1 : -1;
+  cur = {x: dir===1 ? -prev.w : W, w: prev.w};
+  bounces = 0; $('timerFill').style.transform='scaleX(1)';
+}
+function setBig(n){ $('big').textContent = n; }
+function toast(txt,color){
+  const el=$('toast'); el.textContent=txt; el.style.color=color; el.style.textShadow='0 0 24px '+color;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+function burst(x,y,h,n=18){
+  for(let i=0;i<n;i++) sparks.push({x,y,vx:(Math.random()-.5)*7,vy:-Math.random()*6-1,life:1,h});
+}
+function confetti(){
+  for(let i=0;i<140;i++) sparks.push({x:W/2,y:H/2,vx:(Math.random()-.5)*16,vy:-Math.random()*14-2,life:1.6,h:Math.random()*360,big:true});
+}
+
+function place(){
+  if(!running) return;
+  const prev = blocks[blocks.length-1], i = blocks.length;
+  const left=Math.max(cur.x,prev.x), right=Math.min(cur.x+cur.w,prev.x+prev.w), ov=right-left;
+  if(ov<=0){ debris.push({x:cur.x,y:yOf(i),w:cur.w,vy:0,h:hue(i)}); return gameOver('Missed the stack!'); }
+  const cy = yOf(i)+BH/2;
+  if(Math.abs(cur.x-prev.x)<(score>=20?3.5:5)){
+    perfects++; blocks.push({x:prev.x,w:prev.w,perfect:true});
+    rings.push({x:prev.x+prev.w/2,y:cy,r:10,h:hue(i)});
+    burst(prev.x+prev.w/2,cy,hue(i),26);
+    floaters.push({x:prev.x+prev.w/2,y:cy,txt:perfects>1?'PERFECT x'+perfects:'PERFECT',life:1});
+    beep(520+perfects*60,.12,'triangle',.1);
+    if(perfects%3===0 && score<20){ const nb=blocks[blocks.length-1]; nb.w=Math.min(START_W,nb.w+10); nb.x=Math.max(0,nb.x-5); }
+  } else {
+    perfects=0;
+    // falling slice
+    if(cur.x<prev.x) debris.push({x:cur.x,y:yOf(i),w:prev.x-cur.x,vy:0,h:hue(i)});
+    else if(cur.x+cur.w>prev.x+prev.w) debris.push({x:prev.x+prev.w,y:yOf(i),w:(cur.x+cur.w)-(prev.x+prev.w),vy:0,h:hue(i)});
+    blocks.push({x:left,w:ov});
+    burst(left+ov/2,cy,hue(i),8); beep(300,.07,'square',.05);
+  }
+  score++; $('score').textContent=score; setBig(score);
+  shake = 6; $('wrap').classList.remove('shake'); void $('wrap').offsetWidth; $('wrap').classList.add('shake');
+  speed = score<=20 ? 2.4+score*0.13 : Math.min(5+(score-20)*0.28,11); // much faster after 20
+  if(score===30 && !hit30){ hit30=true; toast('🏆 GOLD TOWER!','#ffd166'); confetti(); beep(880,.4,'sawtooth',.08); store.set('sr_t30',1); $('t30').classList.add('on'); won=PRIZES[0]; toast('🏆 $'+PRIZES[0].amount+' PRIZE!','#ffd166'); }
+  if(score===50 && !hit50){ hit50=true; toast('👑 LEGEND!','#ff2e93'); confetti(); beep(1040,.5,'sawtooth',.09); store.set('sr_t50',1); $('t50').classList.add('on'); won=PRIZES[1]; toast('👑 $'+PRIZES[1].amount+' PRIZE!','#ff2e93'); }
+  spawn();
+}
+
+function gameOver(reason){
+  running=false; overlayReady=false; Music.stop(); beep(120,.5,'sawtooth',.12);
+  shake=14; $('wrap').classList.add('shake');
+  if(score>best){ best=score; store.set('sr_best',best); $('best').textContent=best; }
+  $('ovTitle').textContent = reason==='slow' ? 'Too slow!' : 'Game over';
+  $('ovMsg').innerHTML = (reason==='slow' ? 'The block escaped before you tapped.<br>' : 'You missed the stack.<br>') +
+    'Score <b>'+score+'</b> · Best <b>'+best+'</b><br>Next trophy at '+(best<30?'30':best<50?'50':'... you got them all!');
+  $('startBtn').textContent='PLAY AGAIN';
+  setTimeout(()=>{ $('overlay').style.display='flex'; overlayReady=true; if(won) showClaim(won); },650);
+}
+
+/* ===== prizes, claim and modals ===== */
+$('prizes').innerHTML = PRIZES.map(p=>`<div class="prize">🎯 Score ${p.score} = $${p.amount}</div>`).join('');
+let claimInfo = null;
+function showClaim(p){
+  const code = 'SR-'+p.score+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  claimInfo = {p, code};
+  $('claimTitle').textContent = '🎉 You reached '+p.score+'!';
+  $('claimText').textContent = 'You qualify for the $'+p.amount+' prize. Enter your details, then send your claim code to the organizer on WhatsApp.';
+  $('claimCode').textContent = code;
+  $('claimModal').classList.add('show');
+}
+$('claimSend').onclick = ()=>{
+  const n = $('claimName').value.trim(), c = $('claimContact').value.trim();
+  if(!n || !c){ alert('Please enter your name and contact.'); return; }
+  const msg = `Prize claim - Stack Rush\nName: ${n}\nContact: ${c}\nScore: ${claimInfo.p.score} ($${claimInfo.p.amount})\nCode: ${claimInfo.code}`;
+  window.open('https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg),'_blank');
+};
+$('claimClose').onclick = ()=>$('claimModal').classList.remove('show');
+$('privLink').addEventListener('click',e=>{ e.preventDefault(); $('privModal').classList.add('show'); });
+$('privClose').onclick = ()=>$('privModal').classList.remove('show');
+$('rulesLink').addEventListener('click',e=>{ e.preventDefault(); $('rulesModal').classList.add('show'); });
+$('rulesClose').onclick = ()=>$('rulesModal').classList.remove('show');
+$('rulesPrizes').innerHTML = PRIZES.map(p=>`<p style="margin:2px 0">🎯 Score <b>${p.score}</b> = <b style="color:var(--gold)">$${p.amount}</b></p>`).join('');
+$('rulesModal').classList.add('show'); // rules pop up for every visitor on load
+function start(){ if(running||!overlayReady||modalOpen()) return; reset(); running=true; overlayReady=false; $('overlay').style.display='none'; updateStreak(); beep(660,.1,'triangle'); Music.start(); }
+
+function draw(){
+  t+=1; ctx.setTransform(2,0,0,2,0,0); // canvas is 2x for sharp rendering when scaled up
+  // sky colour shifts as you climb
+  const h0=(230+score*4)%360;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,`hsl(${h0},60%,12%)`); g.addColorStop(1,`hsl(${(h0+60)%360},55%,22%)`);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // stars (parallax)
+  stars.forEach(s=>{ const y=(s.y+camY*s.z*0.4)%H; ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*0.03+s.x)); ctx.fillStyle='#fff'; ctx.fillRect(s.x,y,s.z*2,s.z*2); });
+  ctx.globalAlpha=1;
+
+  const topY=BASE-blocks.length*BH, targetCam=Math.max(0,-(topY-230));
+  camY+=(targetCam-camY)*0.12;
+  const sx=shake?(Math.random()-.5)*shake:0, sy=shake?(Math.random()-.5)*shake:0; shake*=.85; if(shake<.3) shake=0;
+  ctx.save(); ctx.translate(sx,camY+sy);
+
+  // floor glow
+  ctx.fillStyle='rgba(0,245,212,.15)'; ctx.fillRect(0,BASE,W,200);
+
+  blocks.forEach((b,i)=>{
+    const y=yOf(i); ctx.shadowColor=`hsl(${hue(i)},90%,60%)`; ctx.shadowBlur=b.perfect?22:10;
+    const gr=ctx.createLinearGradient(0,y,0,y+BH); gr.addColorStop(0,`hsl(${hue(i)},85%,68%)`); gr.addColorStop(1,`hsl(${hue(i)},80%,45%)`);
+    ctx.fillStyle=gr; ctx.fillRect(b.x,y,b.w,BH-2);
+  });
+  ctx.shadowBlur=0;
+
+  // moving block with pulsing glow
+  if(running){
+    const y=yOf(blocks.length); ctx.shadowColor='#fff'; ctx.shadowBlur=14+6*Math.sin(t*.25);
+    ctx.fillStyle=`hsl(${hue(blocks.length)},95%,72%)`; ctx.fillRect(cur.x,y,cur.w,BH-2); ctx.shadowBlur=0;
+    // guide line down to previous block
+    const p=blocks[blocks.length-1]; ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.setLineDash([4,6]);
+    ctx.strokeRect(p.x,y+BH,p.w,0); ctx.setLineDash([]);
+  }
+
+  // falling debris
+  debris.forEach(d=>{ d.vy+=.55; d.y+=d.vy; ctx.fillStyle=`hsla(${d.h},80%,55%,.85)`; ctx.fillRect(d.x,d.y,d.w,BH-2); });
+  debris=debris.filter(d=>d.y<BASE+H+camY);
+
+  // rings
+  rings.forEach(r=>{ r.r+=4; ctx.strokeStyle=`hsla(${r.h},100%,70%,${Math.max(0,1-r.r/120)})`; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); });
+  rings=rings.filter(r=>r.r<120);
+
+  // sparks / confetti
+  sparks.forEach(s=>{ s.x+=s.vx; s.y+=s.vy; s.vy+=.25; s.life-=.02;
+    ctx.globalAlpha=Math.max(0,s.life); ctx.fillStyle=`hsl(${s.h},95%,65%)`; const z=s.big?6:3; ctx.fillRect(s.x,s.y,z,z); });
+  ctx.globalAlpha=1; sparks=sparks.filter(s=>s.life>0);
+
+  // floating text
+  floaters.forEach(f=>{ f.y-=1; f.life-=.02; ctx.globalAlpha=Math.max(0,f.life); ctx.fillStyle='#fff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); });
+  ctx.globalAlpha=1; floaters=floaters.filter(f=>f.life>0);
+  ctx.restore();
+}
+
+function tick(){
+  if(running){
+    cur.x+=dir*speed*(score>20 ? 1+0.3*Math.sin(t*0.08) : 1); // speed wobbles after 20
+    if(dir===1 && cur.x+cur.w>W+30){ dir=-1; bounces++; }
+    else if(dir===-1 && cur.x<-30){ dir=1; bounces++; }
+    // timer = how many wall-bounces remain before the block "escapes"
+    const travelled = bounces + (dir===1 ? (cur.x+30)/(W+60)*0 : 0);
+    $('timerFill').style.transform='scaleX('+Math.max(0,1-bounces/maxB())+')';
+    if(bounces>=maxB()){ gameOver('slow'); }
+  }
+  draw(); requestAnimationFrame(tick);
+}
+
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!modalOpen()) place(); });
+addEventListener('keydown',e=>{
+  if(e.code!=='Space' || modalOpen()) return;
+  e.preventDefault(); if(e.repeat) return;
+  if(running) place(); else start();
+});
+$('startBtn').addEventListener('click',()=>{ $('startBtn').blur(); start(); });
+$('streak').textContent=store.get('sr_streak',0);
+reset(); tick();
+</script>
+</body>
+</html>
