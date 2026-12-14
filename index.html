@@ -72,6 +72,8 @@
   #wrap{width:min(520px,96vw,calc((100dvh - 190px)*.6429))}
   .mute{position:fixed;top:10px;right:10px;z-index:20;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:var(--text);border-radius:50%;width:44px;height:44px;padding:0;font-size:1.2rem;box-shadow:none;animation:none}
   @media(max-width:480px){h1{font-size:1.6rem}.pill{padding:4px 9px;font-size:.75rem}.prize{font-size:.75rem;padding:5px 9px}#big{font-size:3rem;top:16px}#toast{font-size:1.5rem}.box{padding:16px}.layout{padding:6px}header{padding:2px 0}}
+  /* touch devices: drop the expensive CSS effects */
+  @media(hover:none){#overlay,.pill{backdrop-filter:none!important}h1{filter:none;animation:none;color:var(--accent);-webkit-text-fill-color:var(--accent)}.prize,button{animation:none}#wrap{box-shadow:0 0 0 2px rgba(0,245,212,.25)}}
 </style>
 </head>
 <body>
@@ -132,11 +134,8 @@
 <div class="modal" id="claimModal"><div class="box">
   <h3 id="claimTitle">You won!</h3>
   <p id="claimText"></p>
-  <input id="claimName" placeholder="Your name" maxlength="40">
-  <input id="claimContact" placeholder="Your WhatsApp / Instagram" maxlength="60">
   <div class="code" id="claimCode"></div>
   <div class="row">
-    <button id="claimSend">Send claim to organizer</button>
     <button class="ghost" id="claimClose">Close</button>
   </div>
 </div></div>
@@ -146,7 +145,7 @@
   <h3>Privacy Policy</h3>
   <p>Stack Rush stores your best score, trophies and daily streak locally in your browser (localStorage). This data stays on your device.</p>
   <h4>Prize claims</h4>
-  <p>If you win a prize you may choose to enter your name and a contact (WhatsApp/Instagram). This is only used to send your claim to the organizer, WebNest, and to arrange payment. We do not sell it.</p>
+  <p>If you win a prize, you take a screenshot of your claim code and send it to the organizer, WebNest, on social media. We only use what you send to verify and pay your prize. We do not sell it.</p>
   <h4>Advertising</h4>
   <p>This site uses Google AdSense. Google and its partners may use cookies to show ads based on your visits to this and other sites. You can opt out of personalized ads at <a href="https://www.google.com/settings/ads" style="color:var(--accent)">google.com/settings/ads</a>.</p>
   <h4>Contact</h4>
@@ -165,19 +164,23 @@
      • 🔥 After score 20 it's HARD MODE: much faster, the speed wobbles, you only get 2 edge-bounces, perfect drops are stricter and no longer widen your tower.</p>
   <h4>🏆 Prizes</h4>
   <div id="rulesPrizes"></div>
-  <p>Reach the target score in a single game to qualify. Each prize can be claimed once per person. Claims are checked by the organizer (Ali Alfaih | WebNest), who may ask you to replay or show a screen recording before paying. Cheating or editing the game voids the prize. The organizer's decision is final.</p>
+  <p>Reach the target score in a single game to qualify. To claim, take a screenshot of the claim code screen and send it to the organizer on social media. Each prize can be claimed once per person. Claims are checked by the organizer (Ali Alfaih | WebNest), who may ask you to replay or show a screen recording before paying. Cheating or editing the game voids the prize. The organizer's decision is final.</p>
   <div class="row"><button id="rulesClose">Got it, let's play!</button></div>
 </div></div>
 
 <script>
 /* ===== CONFIG: edit these ===== */
 const PRIZES = [{score:30, amount:250}, {score:50, amount:500}];
-const OWNER_WA = '961XXXXXXXX';   // your WhatsApp number, country code first, no + or spaces
+const SOCIAL = 'Instagram @yourhandle';   // where winners send their screenshot (edit this!)
 var won = null;
 /* ================================= */
 document.querySelectorAll('ins.adsbygoogle').forEach(()=>{ try{ (adsbygoogle = window.adsbygoogle || []).push({}); }catch(e){} });
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+/* phone performance mode: lower resolution + no canvas glow (shadowBlur is very slow on iOS) */
+const LOW = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia('(pointer:coarse)').matches;
+const SC = LOW ? 1.25 : 2; cv.width = 360*SC; cv.height = 560*SC;
+if(LOW) Object.defineProperty(ctx,'shadowBlur',{get(){return 0},set(v){}});
 const W = 360, H = 560, BH = 26, START_W = 160, BASE = H - 80;
 const maxB = () => score>20 ? 2 : 3; // fewer edge-bounces allowed after 20
 const $ = id => document.getElementById(id);
@@ -319,16 +322,10 @@ function showClaim(p){
   const code = 'SR-'+p.score+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
   claimInfo = {p, code};
   $('claimTitle').textContent = '🎉 You reached '+p.score+'!';
-  $('claimText').textContent = 'You qualify for the $'+p.amount+' prize. Enter your details, then send your claim code to the organizer on WhatsApp.';
-  $('claimCode').textContent = code;
+  $('claimText').textContent = 'You win the $'+p.amount+' prize! Take a screenshot of this screen (the code must be visible) and send it to us on social media: '+SOCIAL;
+  $('claimCode').innerHTML = code+'<div style="font-size:.8rem;color:var(--muted);margin-top:4px">Score '+p.score+' · '+new Date().toLocaleString()+'</div>';
   $('claimModal').classList.add('show');
 }
-$('claimSend').onclick = ()=>{
-  const n = $('claimName').value.trim(), c = $('claimContact').value.trim();
-  if(!n || !c){ alert('Please enter your name and contact.'); return; }
-  const msg = `Prize claim - Stack Rush\nName: ${n}\nContact: ${c}\nScore: ${claimInfo.p.score} ($${claimInfo.p.amount})\nCode: ${claimInfo.code}`;
-  window.open('https://wa.me/'+OWNER_WA+'?text='+encodeURIComponent(msg),'_blank');
-};
 $('claimClose').onclick = ()=>$('claimModal').classList.remove('show');
 $('privLink').addEventListener('click',e=>{ e.preventDefault(); $('privModal').classList.add('show'); });
 $('privClose').onclick = ()=>$('privModal').classList.remove('show');
@@ -339,7 +336,7 @@ $('rulesModal').classList.add('show'); // rules pop up for every visitor on load
 function start(){ if(running||!overlayReady||modalOpen()) return; reset(); running=true; overlayReady=false; $('overlay').style.display='none'; updateStreak(); beep(660,.1,'triangle'); Music.start(); }
 
 function draw(){
-  t+=1; ctx.setTransform(2,0,0,2,0,0); // canvas is 2x for sharp rendering when scaled up
+  t+=1; ctx.setTransform(SC,0,0,SC,0,0); // canvas is 2x for sharp rendering when scaled up
   // sky colour shifts as you climb
   const h0=(230+score*4)%360;
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,`hsl(${h0},60%,12%)`); g.addColorStop(1,`hsl(${(h0+60)%360},55%,22%)`);
